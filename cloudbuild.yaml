@@ -1,0 +1,48 @@
+# Example Cloud Build pipeline for Cloud Run.
+# This file is documentation for deployment. Do not run it unless a project,
+# Artifact Registry repository, and least-privilege service accounts already exist.
+#
+# substitutions:
+#   _REGION: us-central1
+#   _SERVICE: zero-trust-agent-security
+#   _RUNTIME_SA: ztas-runtime@PROJECT_ID.iam.gserviceaccount.com
+
+substitutions:
+  _REGION: us-central1
+  _SERVICE: zero-trust-agent-security
+  _RUNTIME_SA: ztas-runtime@${PROJECT_ID}.iam.gserviceaccount.com
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/ztas/${_SERVICE}:${SHORT_SHA}
+      - .
+
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/ztas/${_SERVICE}:${SHORT_SHA}
+
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/ztas/${_SERVICE}:${SHORT_SHA}
+      - --region=${_REGION}
+      - --platform=managed
+      - --no-allow-unauthenticated
+      - --service-account=${_RUNTIME_SA}
+      - --ingress=internal-and-cloud-load-balancing
+      - --vpc-egress=all-traffic
+      - --set-env-vars=APP_ENV=prod,SECRET_PROVIDER=gcp,GCP_PROJECT_ID=${PROJECT_ID},SERVICE_SIGNING_KEY_SECRET=ztas-service-signing-key,TOKEN_AUDIENCE=zero-trust-agent-security
+      - --clear-secrets
+
+images:
+  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/ztas/${_SERVICE}:${SHORT_SHA}
+
+options:
+  logging: CLOUD_LOGGING_ONLY
