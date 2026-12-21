@@ -1,0 +1,14 @@
+[
+  {
+    "id": "inventory-question",
+    "text": "Summarize the viewability rules for this placement."
+  },
+  {
+    "id": "structured-request",
+    "text": "Please list the campaign ids that are eligible for serve-time decisioning."
+  },
+  {
+    "id": "multiline-notes",
+    "text": "Buyer notes:\nKeep frequency caps at 3 per day.\nDo not mention competitor pricing."
+  }
+]
